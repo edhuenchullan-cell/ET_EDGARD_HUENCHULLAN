@@ -27,11 +27,11 @@ def unidades_categoria(categoria, diccionario1, diccionario2):
             total += diccionario2[clave][1]
     print(f"Se encontraron {total} prendas para la categoria {categoria}")
 
-def busqueda_precio(p_min, p_max, diccionario2):
+def busqueda_precio(p_min, p_max, diccionario1, diccionario2):
     lista_temporal = []
     for clave, caracteristicas in diccionario2.items():
         if (caracteristicas[0] >= p_min and caracteristicas[0] <= p_max) and caracteristicas[1] > 0:
-            lista_temporal.append(f"{diccionario2[clave][0]}--{clave}")
+            lista_temporal.append(f"{diccionario1[clave][0]}--{clave}")
     if len(lista_temporal) == 0:
         print("No hay prendas en ese rango de precios.")
     else:
@@ -44,15 +44,16 @@ def buscar_codigo(codigo, diccionario2):
     return False
 
 def actualizar_precio(codigo, nuevo_precio, diccionario2):
-    existe = buscar_codigo(codigo)
+    codigo = codigo.upper()
+    existe = buscar_codigo(codigo, diccionario2)
     if not existe:
         return False
     else:
-        diccionario2[codigo][0] = nuevo_precio
+        diccionario2[codigo][0] = int(nuevo_precio)
         return True
 
-def valida_codigo(codigo):
-    existe = buscar_codigo(codigo)
+def valida_codigo(codigo, diccionario1):
+    existe = buscar_codigo(codigo, diccionario1)
     if existe:
         return -1
     else:
@@ -115,16 +116,17 @@ def valida_unidades(unidades):
         return False
     
 def agregar_prenda(codigo, nombre, categoria, talla, color, material, es_unisex, precio, unidades, diccionario1, diccionario2):
-    existe = buscar_codigo(codigo)
+    existe = buscar_codigo(codigo, diccionario2)
     if existe:
         return False
     else:
-        diccionario1[codigo] = [{nombre, categoria, talla, color, material, True if es_unisex else False}]
-        diccionario2[codigo] = [int(precio), int(unidades)]
+        diccionario1[codigo.upper()] = [nombre, categoria, talla, color, material, es_unisex]
+        diccionario2[codigo.upper()] = [int(precio), int(unidades)]
         return True
     
 def eliminar_prenda(codigo, diccionario1, diccionario2):
-    existe = buscar_codigo(codigo)
+    codigo = codigo.upper()
+    existe = buscar_codigo(codigo, diccionario1)
     if not existe:
         return False
     else:
@@ -166,15 +168,17 @@ def main():
                     else:
                         p_max = int(input("Ingrese el precio máximo: "))
                         if p_max < 0:
-                            print("Valor debe ser mayor o igual a 0 y mayor al precio mínimo")
+                            print("Valor debe ser mayor o igual a 0")
                             continue
+                        elif p_max < p_min:
+                            print("El precio máximo no puede ser menor al precio mínimo")
                         else:
                             break
                 except ValueError:
                     print("Valor ingresado no es válido")
                     continue
             print()
-            busqueda_precio(p_min, p_max, bodega)
+            busqueda_precio(p_min, p_max, prendas, bodega)
         elif op == 3:
             while True:
                 codigo_inp = input("Ingrese el código de la prenda: ")
@@ -182,14 +186,14 @@ def main():
                 precio_ok = valida_precio(precio_inp)
                 if not precio_ok:
                     print("Precio ingresado no es válido")
-                    continue
-                actualizado = actualizar_precio(codigo_inp, precio_inp, bodega)
-                if not actualizado:
-                    print("El código no existe")
                 else:
-                    print("Precio actualizado")
+                    actualizado = actualizar_precio(codigo_inp, precio_inp, bodega)
+                    if not actualizado:
+                        print("El código no existe")
+                    elif actualizado:
+                        print("Precio actualizado")
                 while True:
-                    continuar = input("¿Desea actualizar otro precio (s/n)?")
+                    continuar = input("¿Desea actualizar otro precio (s/n)?: ")
                     if continuar != "s" and continuar != "n":
                         print("Opción ingresada no es válida")
                         continue
@@ -202,8 +206,8 @@ def main():
         elif op == 4:
             print()
             codigo_inp = input("Ingrese el código: ")
-            codigo_valido = valida_codigo(codigo_inp)
-            if codigo_inp == -1:
+            codigo_valido = valida_codigo(codigo_inp, bodega)
+            if codigo_valido == -1:
                 print("Código ingresado ya existe")
             elif not codigo_valido:
                 print("Código ingresado no es válido")
@@ -233,6 +237,10 @@ def main():
                                     if es_unisex_valido == -1:
                                         print("Valor ingresado no es válido")
                                     else:
+                                        if es_unisex == "s":
+                                            es_unisex == True
+                                        else:
+                                            es_unisex == False                                  
                                         precio_inp = input("Ingrese el precio:")
                                         if not valida_precio(precio_inp):
                                             print("Precio ingresado no es válido")
@@ -241,7 +249,7 @@ def main():
                                             if not valida_unidades(unidades_inp):
                                                 print("Cantidad ingresada no es válida")
                                             else:
-                                                se_agrego = agregar_prenda(codigo_inp, nombre_inp, categoria, talla_inp, color_inp, material_inp, es_unisex, precio_inp, unidades_inp, prendas, bodega)
+                                                se_agrego = agregar_prenda(codigo_inp, nombre_inp, categoria_inp, talla_inp, color_inp, material_inp, es_unisex, precio_inp, unidades_inp, prendas, bodega)
                                                 if se_agrego:
                                                     print("Prenda agregada")
                                                 else:
